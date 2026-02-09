@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Health Conditions - Room & Sound Guide</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <style>
+        /* All CSS styles remain the same */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0c1a2d 0%, #1a3a5f 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background 0.5s ease;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            color: #4fc3f7;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #bbdefb;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .app-stages {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+        
+        .stage {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .stage.active {
+            background: #1565c0;
+            box-shadow: 0 4px 12px rgba(21, 101, 192, 0.4);
+        }
+        
+        .stage-number {
+            background: rgba(255, 255, 255, 0.2);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .stage.active .stage-number {
+            background: #fff;
+            color: #1565c0;
+        }
+        
+        /* Room Selection Styles */
+        .room-selection {
+            text-align: center;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            margin-bottom: 40px;
+            display: block;
+        }
+        
+        .room-selection.hidden {
+            display: none;
+        }
+        
+        .room-selection h2 {
+            color: #4fc3f7;
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+        }
+        
+        .rooms-container {
+            display: grid;
+            /* allow the grid to auto-fit into available space and shrink when needed */
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 12px;
+            max-width: 100%;
+            width: 100%;
+            margin: 0 auto;
+        }
+        
+        .room-btn {
+            background: linear-gradient(145deg, #1e3a5f, #152642);
+            border: none;
+            border-radius: 10px;
+            padding: 14px 10px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .room-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(145deg, #234a7a, #193355);
+        }
+        
+        .room-btn.selected {
+            background: linear-gradient(145deg, #1565c0, #0d47a1);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(21, 101, 192, 0.4);
+        }
+        
+        .room-btn.alarming {
+            animation: roomAlarm 1s infinite alternate;
+            background: linear-gradient(145deg, #c62828, #b71c1c);
+        }
+        
+        .room-label {
+            font-size: 0.9rem;
+            margin-top: 6px;
+            color: #bbdefb;
+            font-weight: 500;
+        }
+
+        .room-number {
+            font-size: clamp(1.2rem, 4.5vw, 2.2rem);
+            font-weight: 800;
+            line-height: 1;
+        }
+        
+        /* Room Confirmation Modal */
+        .confirmation-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .confirmation-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .confirmation-content {
+            background: linear-gradient(145deg, #1e3a5f, #152642);
+            border-radius: 15px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            transform: translateY(20px);
+            transition: transform 0.4s ease;
+        }
+        
+        .confirmation-modal.active .confirmation-content {
+            transform: translateY(0);
+        }
+        
+        .confirmation-icon {
+            font-size: 4rem;
+            color: #4fc3f7;
+            margin-bottom: 20px;
+        }
+        
+        .confirmation-content h2 {
+            color: #fff;
+            margin-bottom: 15px;
+            font-size: 2rem;
+        }
+        
+        .confirmation-room {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #4fc3f7;
+            margin: 20px 0;
+            text-shadow: 0 2px 10px rgba(79, 195, 247, 0.4);
+        }
+        
+        .confirmation-text {
+            color: #bbdefb;
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        
+        .confirmation-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+        
+        .confirmation-btn {
+            padding: 15px 35px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .confirm-btn {
+            background: linear-gradient(145deg, #4fc3f7, #29b6f6);
+            color: #0c1a2d;
+        }
+        
+        .confirm-btn:hover {
+            background: linear-gradient(145deg, #29b6f6, #4fc3f7);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(79, 195, 247, 0.4);
+        }
+        
+        .cancel-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        
+        .cancel-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+        
+        /* Condition Selection Styles */
+        .condition-selection {
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            margin-bottom: 40px;
+            display: none;
+        }
+        
+        .condition-selection.active {
+            display: block;
+        }
+        
+        .condition-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .selected-room-display {
+            background: rgba(79, 195, 247, 0.15);
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #4fc3f7;
+            border: 2px solid rgba(79, 195, 247, 0.3);
+        }
+        
+        .selected-room-display i {
+            margin-right: 10px;
+        }
+        
+        .change-room-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 30px;
+            padding: 10px 20px;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .change-room-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .condition-selection h2 {
+            color: #4fc3f7;
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+        }
+        
+        .buttons-container {
+            display: grid;
+            /* show 4 buttons per row on wide screens */
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+            width: 100%;
+            max-width: 100%;
+        }
+        
+        .condition-btn {
+            background: linear-gradient(145deg, #1e3a5f, #152642);
+            border: none;
+            border-radius: 12px;
+            padding: 18px 12px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 140px;
+            position: relative;
+            overflow: hidden;
+            padding-bottom: 16px;
+        }
+        
+        .condition-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(145deg, #234a7a, #193355);
+        }
+        
+        .condition-btn:active {
+            transform: translateY(0);
+        }
+        
+        .condition-btn.playing {
+            background: linear-gradient(145deg, #1565c0, #0d47a1);
+            animation: pulse 1.5s infinite;
+        }
+        
+        .condition-btn.room-playing {
+            background: linear-gradient(145deg, #388e3c, #2e7d32);
+            animation: roomPulse 1.5s infinite;
+        }
+        
+        .condition-icon {
+            font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+            margin-bottom: 12px;
+            height: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .condition-name {
+            line-height: 1.2;
+            font-size: clamp(0.9rem, 1.6vw, 1.1rem);
+            font-weight: 700;
+        }
+        
+        .sound-controls {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 800px;
+            margin: 0 auto 40px;
+            text-align: center;
+        }
+        
+        .sound-controls h2 {
+            color: #4fc3f7;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        
+        .volume-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .volume-slider {
+            width: 200px;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #2c4a6d;
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #4fc3f7;
+            cursor: pointer;
+        }
+        
+        .playback-speed {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .speed-slider {
+            width: 200px;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #2c4a6d;
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #4fc3f7;
+            cursor: pointer;
+        }
+        
+        .loop-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .loop-btn {
+            background: rgba(79, 195, 247, 0.2);
+            border: 2px solid rgba(79, 195, 247, 0.5);
+            color: #4fc3f7;
+            border-radius: 50px;
+            padding: 10px 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .loop-btn.active {
+            background: rgba(79, 195, 247, 0.4);
+            border-color: #4fc3f7;
+            box-shadow: 0 0 15px rgba(79, 195, 247, 0.3);
+        }
+        
+        #exportLogsBtn {
+            background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
+            border: 2px solid #81c784;
+            color: #fff;
+            font-weight: 700;
+            font-size: 1.05rem;
+            padding: 12px 30px;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        #exportLogsBtn:hover {
+            background: linear-gradient(135deg, #66bb6a 0%, #388e3c 100%);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        #exportLogsBtn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        #clearLogsBtn {
+            background: linear-gradient(135deg, #f44336 0%, #c62828 100%);
+            border: 2px solid #ef5350;
+            color: #fff;
+            font-weight: 700;
+            font-size: 1.05rem;
+            padding: 12px 30px;
+            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        #clearLogsBtn:hover {
+            background: linear-gradient(135deg, #ef5350 0%, #d32f2f 100%);
+            box-shadow: 0 6px 20px rgba(244, 67, 54, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        #clearLogsBtn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(244, 67, 54, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        .warning {
+            background: rgba(255, 193, 7, 0.15);
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 25px auto;
+            border-radius: 0 8px 8px 0;
+            max-width: 800px;
+        }
+        
+        .warning p {
+            color: #ffecb3;
+            font-size: 1rem;
+        }
+        
+        .warning i {
+            color: #ffc107;
+            margin-right: 10px;
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 40px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .instructions h3 {
+            color: #4fc3f7;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+        
+        .instructions p {
+            line-height: 1.6;
+            color: #bbdefb;
+            margin-bottom: 10px;
+        }
+        
+        .playback-status {
+            background: rgba(76, 175, 80, 0.15);
+            border: 2px solid rgba(76, 175, 80, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 30px auto;
+            max-width: 800px;
+            text-align: center;
+            display: none;
+        }
+        
+        .playback-status.active {
+            display: block;
+            animation: statusPulse 2s infinite;
+        }
+        
+        .playback-status.looping {
+            background: rgba(255, 152, 0, 0.15);
+            border: 2px solid rgba(255, 152, 0, 0.3);
+            animation: statusPulseLoop 2s infinite;
+        }
+        
+        @keyframes statusPulseLoop {
+            0% { border-color: rgba(255, 152, 0, 0.3); }
+            50% { border-color: rgba(255, 152, 0, 0.7); }
+            100% { border-color: rgba(255, 152, 0, 0.3); }
+        }
+        
+        @keyframes statusPulse {
+            0% { border-color: rgba(76, 175, 80, 0.3); }
+            50% { border-color: rgba(76, 175, 80, 0.7); }
+            100% { border-color: rgba(76, 175, 80, 0.3); }
+        }
+        
+        @keyframes roomPulse {
+            0% { box-shadow: 0 0 0 0 rgba(56, 142, 60, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(56, 142, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 142, 60, 0); }
+        }
+        
+        .playback-status h3 {
+            color: #4caf50;
+            margin-bottom: 10px;
+        }
+        
+        .playback-status.looping h3 {
+            color: #ff9800;
+        }
+        
+        .playback-status p {
+            color: #c8e6c9;
+            font-size: 1.2rem;
+        }
+        
+        .playback-status.looping p {
+            color: #ffe0b2;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #90a4ae;
+            font-size: 0.9rem;
+            margin-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(79, 195, 247, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(79, 195, 247, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(79, 195, 247, 0); }
+        }
+        
+        @keyframes roomAlarm {
+            0% { 
+                background: linear-gradient(145deg, #c62828, #b71c1c);
+                box-shadow: 0 6px 12px rgba(198, 40, 40, 0.3);
+            }
+            100% { 
+                background: linear-gradient(145deg, #ff5252, #d32f2f);
+                box-shadow: 0 6px 20px rgba(255, 82, 82, 0.5);
+            }
+        }
+        
+        .emergency-alert {
+            background: rgba(220, 53, 69, 0.2);
+            border: 2px solid rgba(220, 53, 69, 0.5);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 30px auto;
+            max-width: 800px;
+            text-align: center;
+            animation: alertPulse 2s infinite;
+        }
+        
+        @keyframes alertPulse {
+            0% { border-color: rgba(220, 53, 69, 0.5); }
+            50% { border-color: rgba(220, 53, 69, 0.9); }
+            100% { border-color: rgba(220, 53, 69, 0.5); }
+        }
+        
+        .emergency-alert h3 {
+            color: #ff6b6b;
+            margin-bottom: 10px;
+        }
+        
+        .emergency-alert p {
+            color: #ffb8b8;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .app-stages {
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+            
+            .buttons-container {
+                /* use 2 columns on tablet-sized screens for readability */
+                grid-template-columns: repeat(2, 1fr);
+                gap: 14px;
+            }
+
+            .condition-btn {
+                padding: 14px 10px;
+                font-size: 0.95rem;
+                min-height: 120px;
+            }
+            
+            .rooms-container {
+                grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            }
+
+            .room-btn {
+                padding: 12px 8px;
+                font-size: 1rem;
+                min-height: 72px;
+            }
+            
+            .confirmation-content {
+                padding: 30px 20px;
+            }
+            
+            .confirmation-room {
+                font-size: 2.8rem;
+            }
+            
+            .confirmation-buttons {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .confirmation-btn {
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .buttons-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .rooms-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .subtitle {
+                font-size: 1rem;
+            }
+            
+            .condition-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Emergency Health Conditions</h1>
+            <p class="subtitle">Select a room number first, then choose a medical condition to hear room announcement followed by emergency sound for training purposes.</p>
+            <div class="name-input-container" style="margin-top: 20px;">
+                <input type="text" id="userName" class="name-input" placeholder="Enter your name (optional)" style="padding: 10px 15px; border-radius: 8px; border: 2px solid rgba(79, 195, 247, 0.3); background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 1rem; max-width: 300px; transition: all 0.3s ease;" />
+                <style>
+                    .name-input:focus {
+                        outline: none;
+                        border-color: #4fc3f7;
+                        background: rgba(255, 255, 255, 0.15);
+                        box-shadow: 0 0 10px rgba(79, 195, 247, 0.3);
+                    }
+                    .name-input::placeholder {
+                        color: #aaa;
+                    }
+                </style>
+            </div>
+        </header>
+        
+        <div class="app-stages">
+            <div class="stage active" id="stage1">
+                <div class="stage-number">1</div>
+                <div class="stage-text">Select Room</div>
+            </div>
+            <div class="stage" id="stage2">
+                <div class="stage-number">2</div>
+                <div class="stage-text">Choose Condition</div>
+            </div>
+        </div>
+        
+        <!-- Room Confirmation Modal -->
+        <div class="confirmation-modal" id="confirmationModal">
+            <div class="confirmation-content">
+                <div class="confirmation-icon">
+                    <i class="fas fa-door-open"></i>
+                </div>
+                <h2>Confirm Room Selection</h2>
+                <div class="confirmation-room" id="confirmRoomNumber">---</div>
+                <p class="confirmation-text">You are about to select this room for emergency condition training. All subsequent actions will be associated with this room.</p>
+                <div class="confirmation-buttons">
+                    <button class="confirmation-btn cancel-btn" id="cancelConfirm">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button class="confirmation-btn confirm-btn" id="confirmSelection">
+                        <i class="fas fa-check"></i> Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Room Selection Section -->
+        <div class="room-selection" id="roomSelection">
+            <h2>Select Room Number</h2>
+            <div class="rooms-container" id="roomsContainer">
+                <!-- Room buttons will be generated by JavaScript -->
+            </div>
+            
+            <div class="instructions" style="margin-top: 40px;">
+                <h3>Instructions</h3>
+                <p>1. Select a room number from 301 to 305 to begin</p>
+                <p>2. You will hear a room alarm sound and be asked to confirm your selection</p>
+                <p>3. After confirming, you'll proceed to choose a medical condition</p>
+                <p>4. When you click a condition, it will play the room announcement first, then the emergency sound</p>
+                <p>5. Enable "Loop Sound" to continuously repeat the emergency sound</p>
+            </div>
+        </div>
+        
+        <!-- Condition Selection Section -->
+        <div class="condition-selection" id="conditionSelection">
+            <div class="condition-header">
+                <div class="selected-room-display">
+                    <i class="fas fa-door-closed"></i>
+                    Selected Room: <span id="selectedRoomDisplay">Not Selected</span>
+                </div>
+                <button class="change-room-btn" id="changeRoomBtn">
+                    <i class="fas fa-exchange-alt"></i> Change Room
+                </button>
+            </div>
+            
+            <h2>Select a Medical Condition</h2>
+            <div class="buttons-container" id="buttonsContainer">
+                <!-- Condition buttons will be generated by JavaScript -->
+            </div>
+            
+            <div class="playback-status" id="playbackStatus">
+                <h3><i class="fas fa-bullhorn"></i> Playback Sequence Active</h3>
+                <p>Playing room <span id="statusRoomNumber">---</span> announcement followed by emergency condition sound...</p>
+            </div>
+            
+            <div class="emergency-alert">
+                <h3><i class="fas fa-exclamation-triangle"></i> Emergency Alert for Room <span id="alertRoomDisplay">---</span></h3>
+                <p>If this is a real emergency in the selected room, call emergency services immediately.</p>
+            </div>
+        </div>
+
+        <div style="margin-top:30px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom: 30px;">
+            <button id="exportLogsBtn" title="Export emergency logs to Excel"> 
+                <i class="fas fa-file-excel"></i> Export Logs to Excel
+            </button>
+            <button id="clearLogsBtn" title="Clear saved logs"> 
+                <i class="fas fa-trash"></i> Clear Logs
+            </button>
+        </div>
+        
+        <div class="sound-controls">
+            <h2>Sound Controls</h2>
+            <div class="volume-control">
+                <i class="fas fa-volume-down" style="color: #4fc3f7; font-size: 1.2rem;"></i>
+                <input type="range" min="0" max="100" value="70" class="volume-slider" id="volumeSlider">
+                <i class="fas fa-volume-up" style="color: #4fc3f7; font-size: 1.2rem;"></i>
+            </div>
+            
+            <div class="playback-speed">
+                <i class="fas fa-tachometer-alt" style="color: #4fc3f7; font-size: 1.2rem;"></i>
+                <input type="range" min="50" max="200" value="100" class="speed-slider" id="speedSlider">
+                <i class="fas fa-running" style="color: #4fc3f7; font-size: 1.2rem;"></i>
+            </div>
+            
+            <div class="loop-control">
+                <button class="loop-btn" id="loopBtn">
+                    <i class="fas fa-redo"></i> Loop Sound: <span id="loopStatus">OFF</span>
+                </button>
+            </div>
+            
+            <p style="margin-top: 15px; color: #bbdefb;">Adjust volume, playback speed, and loop settings before playing sounds</p>
+            <p style="margin-top: 5px; color: #bbdefb; font-size: 0.9rem;">Current speed: <span id="speedValue">1.5x</span></p>
+        </div>
+        
+        <div class="warning">
+            <p><i class="fas fa-exclamation-triangle"></i> <strong>Important:</strong> This tool is for educational and training purposes only. In real emergency situations, always call emergency services immediately.</p>
+        </div>
+        
+        <footer>
+            <p>Emergency Health Conditions Sound Guide | Room Selection System | For Training Purposes Only</p>
+            <p>Always seek professional medical help in real emergency situations</p>
+        </footer>
+    </div>
+
+    <script>
+        // Define the health conditions with their icons and sound URLs
+        // Fixed Seizure audio file - changed from .m4a to .mp3 extension
+        const conditions = [
+            {
+                name: "ASTHMA ATTACK",
+                icon: "fas fa-lungs",
+                sound: "asthma attack.mp3"
+            },
+            {
+                name: "FAINTING",
+                icon: "fas fa-user-injured",
+                sound: "fainted.mp3"
+            },
+            {
+                name: "SEIZURE",
+                icon: "fas fa-brain",
+                sound: "seizure.mp3" 
+            },
+            {
+                name: "SPRAIN",
+                icon: "fas fa-bone",
+                sound: "sprained.mp3"
+            },
+            {
+                name: "ALLERGIC REACTION",
+                icon: "fas fa-allergies",
+                sound: "allergic reaction.mp3"
+            },
+            {
+                name: "CUT or BLEEDING",
+                icon: "fas fa-tint",
+                sound: "bleeding.mp3"
+            },
+            {
+                name: "CHOKING",
+                icon: "fas fa-wind",
+                sound: "choking.mp3"
+            },
+            {
+                name: "PANIC ATTACK",
+                icon: "fas fa-heartbeat",
+                sound: "panic attack.mp3"
+            }
+        ];
+
+        // Define rooms (301-305)
+        const rooms = [301, 302, 303, 304, 305];
+
+        // Room alarm sounds (different for each room)
+        const roomAlarmSounds = {
+            301: "301.mp3",
+            302: "302.mp3",
+            303: "303.mp3",
+            304: "304.mp3",
+            305: "305.mp3"
+        };
+
+        // Fallback alarm sound in case the URLs don't work
+        const fallbackAlarmSound = "not okay.mp3";
+
+        // Confirmation sound
+        const confirmationSound = "okay.mp3";
+
+        // Selection beep sound
+        const selectionBeepSound = "https://assets.mixkit.co/sfx/preview/mixkit-select-click-1109.mp3";
+
+        // DOM Elements
+        const roomSelection = document.getElementById('roomSelection');
+        const conditionSelection = document.getElementById('conditionSelection');
+        const roomsContainer = document.getElementById('roomsContainer');
+        const userNameInput = document.getElementById('userName');
+        const buttonsContainer = document.getElementById('buttonsContainer');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const stage1 = document.getElementById('stage1');
+        const stage2 = document.getElementById('stage2');
+        const selectedRoomDisplay = document.getElementById('selectedRoomDisplay');
+        const alertRoomDisplay = document.getElementById('alertRoomDisplay');
+        const changeRoomBtn = document.getElementById('changeRoomBtn');
+        const confirmationModal = document.getElementById('confirmationModal');
+        const confirmRoomNumber = document.getElementById('confirmRoomNumber');
+        const cancelConfirmBtn = document.getElementById('cancelConfirm');
+        const confirmSelectionBtn = document.getElementById('confirmSelection');
+        const playbackStatus = document.getElementById('playbackStatus');
+        const statusRoomNumber = document.getElementById('statusRoomNumber');
+        const loopBtn = document.getElementById('loopBtn');
+        const loopStatus = document.getElementById('loopStatus');
+        const DEFAULT_BG = "linear-gradient(135deg, #0c1a2d 0%, #1a3a5f 100%)";
+        
+        // App State
+        let currentAudio = null;
+        let currentPlayingButton = null;
+        let globalVolume = 0.7; // Default volume (70%)
+        let playbackSpeed = 1.5; // Default playback speed (1.5x)
+        let selectedRoom = null;
+        let pendingRoomSelection = null;
+        let userName = ''; // User name for logging
+        let roomAlarmAudio = null;
+        let isPlayingSequence = false;
+        let currentConditionSound = null;
+        let loopEnabled = false; // Loop is disabled by default
+
+        // Persistent log store using localStorage. Stores only `room` and `threat`.
+        let emergencyLogs = [];
+
+        function loadLogs() {
+            const stored = localStorage.getItem('emergencyLogs');
+            if (stored) {
+                try {
+                    emergencyLogs = JSON.parse(stored);
+                } catch (e) {
+                    emergencyLogs = [];
+                }
+            }
+        }
+
+        function saveLogs() {
+            localStorage.setItem('emergencyLogs', JSON.stringify(emergencyLogs));
+        }
+
+        function recordLog(room, threat) {
+            const entry = {
+                name: userNameInput?.value || userName || '',
+                room: room || null,
+                threat: threat || null
+            };
+            emergencyLogs.push(entry);
+            if (emergencyLogs.length > 5000) emergencyLogs.shift();
+            saveLogs();
+            return entry;
+        }
+
+        function clearLogs() {
+            emergencyLogs = [];
+            localStorage.removeItem('emergencyLogs');
+        }
+
+        function exportLogsToExcel() {
+            if (!emergencyLogs || emergencyLogs.length === 0) {
+                alert('No logs to export');
+                return;
+            }
+
+            const filename = `LOGS_LATEST.xlsx`;
+
+            // If SheetJS is loaded, create a real .xlsx file
+            if (window.XLSX) {
+                // Add number column to each log entry
+                const logsWithNumber = emergencyLogs.map((log, index) => ({
+                    '#': index + 1,
+                    ...log
+                }));
+                
+                const ws = XLSX.utils.json_to_sheet(logsWithNumber);
+                
+                // Make header row bold and all caps
+                const range = XLSX.utils.decode_range(ws['!ref']);
+                for (let col = range.s.c; col <= range.e.c; col++) {
+                    const cellAddress = XLSX.utils.encode_cell({ r: 0, c: col });
+                    if (ws[cellAddress]) {
+                        ws[cellAddress].v = ws[cellAddress].v.toString().toUpperCase();
+                        if (!ws[cellAddress].s) ws[cellAddress].s = {};
+                        ws[cellAddress].s.b = true; // Bold
+                    }
+                }
+                
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Logs');
+                XLSX.writeFile(wb, filename);
+                return;
+            }
+
+            // Fallback to CSV if SheetJS is not available
+            const logsWithNumber = emergencyLogs.map((log, index) => ({
+                '#': index + 1,
+                ...log
+            }));
+            const keys = Object.keys(logsWithNumber[0]);
+            const csv = [keys.map(k => k.toUpperCase()).join(',')].concat(
+                logsWithNumber.map(row => keys.map(k => `"${(row[k] || '').toString().replace(/"/g,'""')}"`).join(','))
+            ).join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'LOGS_LATEST.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Centralized stop helper to avoid overlapping audio
+        function stopAllAudio() {
+            if (currentAudio) {
+                try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
+                currentAudio = null;
+            }
+            if (currentConditionSound) {
+                try { currentConditionSound.pause(); currentConditionSound.currentTime = 0; } catch (e) {}
+                currentConditionSound = null;
+            }
+            if (roomAlarmAudio) {
+                try { roomAlarmAudio.pause(); roomAlarmAudio.currentTime = 0; } catch (e) {}
+                roomAlarmAudio = null;
+            }
+
+            // Clear playing classes
+            if (currentPlayingButton) {
+                currentPlayingButton.classList.remove('playing');
+                currentPlayingButton.classList.remove('room-playing');
+                currentPlayingButton = null;
+            }
+
+            isPlayingSequence = false;
+            playbackStatus.classList.remove('active');
+            playbackStatus.classList.remove('looping');
+            document.body.style.background = DEFAULT_BG;
+        }
+        
+        // Create room selection buttons
+        function createRoomButtons() {
+            // Clear the container first
+            roomsContainer.innerHTML = '';
+            
+            rooms.forEach(room => {
+                const button = document.createElement('button');
+                button.className = 'room-btn';
+                button.setAttribute('data-room', room);
+                button.setAttribute('aria-label', `Select Room ${room}`);
+                
+                button.innerHTML = `
+                    <div class="room-number">${room}</div>
+                    <div class="room-label">Room</div>
+                `;
+                
+                button.addEventListener('click', () => initiateRoomSelection(room));
+                button.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        initiateRoomSelection(room);
+                    }
+                });
+                
+                roomsContainer.appendChild(button);
+            });
+        }
+        
+        // Create condition buttons
+        function createConditionButtons() {
+            // Clear the container first
+            buttonsContainer.innerHTML = '';
+            
+            conditions.forEach((condition, index) => {
+                const button = document.createElement('button');
+                button.className = 'condition-btn';
+                button.setAttribute('data-sound', condition.sound);
+                button.setAttribute('aria-label', `${condition.name}. Press to play sound. Shortcut key ${index + 1}`);
+                
+                button.innerHTML = `
+                    <div class="condition-icon">
+                        <i class="${condition.icon}"></i>
+                    </div>
+                    <div class="condition-name">${condition.name}</div>
+                `;
+                
+                button.addEventListener('click', () => playConditionSequence(button, condition.sound));
+                button.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        playConditionSequence(button, condition.sound);
+                    }
+                });
+                
+                buttonsContainer.appendChild(button);
+            });
+        }
+        
+        // Play room alarm sound
+        function playRoomAlarm(room) {
+            // Stop any existing alarm
+            if (roomAlarmAudio) {
+                roomAlarmAudio.pause();
+                roomAlarmAudio.currentTime = 0;
+            }
+            
+            // Get alarm sound for the selected room
+            const alarmUrl = roomAlarmSounds[room] || fallbackAlarmSound;
+            
+            // Create and play alarm audio
+            roomAlarmAudio = new Audio(alarmUrl);
+            roomAlarmAudio.volume = globalVolume;
+            roomAlarmAudio.playbackRate = playbackSpeed;
+            roomAlarmAudio.loop = true;
+            
+            roomAlarmAudio.play().catch(e => {
+                console.log("Could not play room alarm:", e);
+                // Try fallback if first attempt fails
+                if (alarmUrl !== fallbackAlarmSound) {
+                    roomAlarmAudio = new Audio(fallbackAlarmSound);
+                    roomAlarmAudio.volume = globalVolume;
+                    roomAlarmAudio.playbackRate = playbackSpeed;
+                    roomAlarmAudio.loop = true;
+                    roomAlarmAudio.play().catch(e2 => {
+                        console.log("Could not play fallback alarm:", e2);
+                    });
+                }
+            });
+            
+            // Highlight the room button with alarming animation
+            const roomButtons = document.querySelectorAll('.room-btn');
+            roomButtons.forEach(btn => {
+                btn.classList.remove('alarming');
+                if (parseInt(btn.getAttribute('data-room')) === room) {
+                    btn.classList.add('alarming');
+                }
+            });
+        }
+        
+        // Stop room alarm sound
+        function stopRoomAlarm() {
+            if (roomAlarmAudio) {
+                roomAlarmAudio.pause();
+                roomAlarmAudio.currentTime = 0;
+                roomAlarmAudio = null;
+            }
+            
+            // Remove alarming animation from all room buttons
+            const roomButtons = document.querySelectorAll('.room-btn');
+            roomButtons.forEach(btn => {
+                btn.classList.remove('alarming');
+            });
+        }
+        
+        // Play a short beep when selecting a room
+        function playSelectionBeep(room) {
+            // Create a simple beep sound
+            const beepAudio = new Audio(selectionBeepSound);
+            beepAudio.volume = globalVolume * 0.5; // Half volume for beep
+            beepAudio.play().catch(e => console.log("Could not play selection beep:", e));
+            
+            // Highlight the room button temporarily
+            const roomButtons = document.querySelectorAll('.room-btn');
+            roomButtons.forEach(btn => {
+                btn.classList.remove('selected');
+                btn.classList.remove('alarming');
+                if (parseInt(btn.getAttribute('data-room')) === room) {
+                    btn.classList.add('selected');
+                }
+            });
+        }
+        
+        // Play room announcement sound
+        function playRoomAnnouncement() {
+            if (!selectedRoom) return null;
+            
+            // Get announcement sound for the selected room
+            const announcementUrl = roomAlarmSounds[selectedRoom] || fallbackAlarmSound;
+            
+            // Create announcement audio
+            const announcementAudio = new Audio(announcementUrl);
+            announcementAudio.volume = globalVolume;
+            announcementAudio.playbackRate = playbackSpeed;
+            
+            return announcementAudio;
+        }
+        
+        // Play condition sound sequence (room first, then emergency with a small delay)
+        function playConditionSequence(button, soundUrl) {
+            // If clicking the same button that's currently playing, stop playback
+            if (isPlayingSequence && currentPlayingButton === button) {
+                stopAllAudio();
+                return;
+            }
+
+            // Stop any other audio before starting a new sequence
+            stopAllAudio();
+
+            // Start new sequence
+            isPlayingSequence = true;
+            currentPlayingButton = button;
+
+            // Log condition playback start (record only room & threat)
+            const conditionName = button.querySelector('.condition-name')?.textContent || soundUrl;
+            recordLog(selectedRoom || pendingRoomSelection, conditionName);
+            
+            // Update status display
+            statusRoomNumber.textContent = selectedRoom;
+            playbackStatus.classList.add('active');
+            
+            // Change background color when sequence is playing
+            document.body.style.background = "linear-gradient(135deg, #0d2b4d 0%, #1a4a7a 100%)";
+            
+            // First, play room announcement
+            const roomAudio = playRoomAnnouncement();
+            if (!roomAudio) {
+                alert('No room selected. Please select a room first.');
+                isPlayingSequence = false;
+                playbackStatus.classList.remove('active');
+                document.body.style.background = "linear-gradient(135deg, #0c1a2d 0%, #1a3a5f 100%)";
+                return;
+            }
+            
+            // Add room-playing class to button
+            button.classList.add('room-playing');
+            
+            // Play room announcement
+            roomAudio.play().catch(e => {
+                console.log("Could not play room announcement:", e);
+                // Continue with emergency sound even if room announcement fails
+                playEmergencySound(button, soundUrl);
+            });
+            
+            // When room announcement ends, play emergency sound with a small delay
+            roomAudio.addEventListener('ended', () => {
+                // Change button class from room-playing to playing
+                button.classList.remove('room-playing');
+                button.classList.add('playing');
+                
+                // Play emergency sound with a 300ms delay for better transition
+                setTimeout(() => {
+                    playEmergencySound(button, soundUrl);
+                }, 300);
+            });
+            
+            // If room announcement has error, still try to play emergency sound
+            roomAudio.addEventListener('error', () => {
+                console.log("Room announcement error, playing emergency sound");
+                button.classList.remove('room-playing');
+                button.classList.add('playing');
+                // Play emergency sound with a small delay
+                setTimeout(() => {
+                    playEmergencySound(button, soundUrl);
+                }, 300);
+            });
+            
+            currentAudio = roomAudio;
+        }
+        
+        // Play emergency sound with optional looping
+        function playEmergencySound(button, soundUrl) {
+            // Create emergency audio
+            const emergencyAudio = new Audio(soundUrl);
+            emergencyAudio.volume = globalVolume;
+            emergencyAudio.playbackRate = playbackSpeed;
+            emergencyAudio.loop = loopEnabled; // Set loop based on toggle state
+            
+            // Update status if looping is enabled
+            if (loopEnabled) {
+                playbackStatus.classList.add('looping');
+                playbackStatus.querySelector('h3').innerHTML = '<i class="fas fa-redo"></i> Looping Emergency Sound';
+                playbackStatus.querySelector('p').textContent = `Room ${selectedRoom} emergency sound is looping continuously`;
+            }
+            
+            // Play emergency sound
+            emergencyAudio.play().catch(e => {
+                console.log("Could not play emergency sound:", e);
+                // Try alternative extensions if .mp3 fails
+                if (soundUrl.endsWith('.mp3')) {
+                    const altUrl = soundUrl.replace('.mp3', '.m4a');
+                    console.log("Trying alternative:", altUrl);
+                    const altAudio = new Audio(altUrl);
+                    altAudio.volume = globalVolume;
+                    altAudio.playbackRate = playbackSpeed;
+                    altAudio.loop = loopEnabled;
+                    altAudio.play().catch(e2 => {
+                        console.log("Alternative also failed:", e2);
+                        alert('Unable to play emergency sound. Please try again or check your internet connection.');
+                        endPlaybackSequence(button);
+                    });
+                    currentConditionSound = altAudio;
+                    
+                    // Set up event listeners for alternative audio
+                    if (!loopEnabled) {
+                        altAudio.addEventListener('ended', () => {
+                            endPlaybackSequence(button);
+                        });
+                    }
+                    
+                    altAudio.addEventListener('error', () => {
+                        console.log("Alternative sound error");
+                        endPlaybackSequence(button);
+                    });
+                    
+                    return;
+                }
+                alert('Unable to play emergency sound. Please try again or check your internet connection.');
+                endPlaybackSequence(button);
+                return;
+            });
+            
+            currentConditionSound = emergencyAudio;
+            
+            // Only set ended event if not looping
+            if (!loopEnabled) {
+                emergencyAudio.addEventListener('ended', () => {
+                    endPlaybackSequence(button);
+                });
+            }
+            
+            // If emergency sound has error, end the sequence
+            emergencyAudio.addEventListener('error', () => {
+                console.log("Emergency sound error");
+                endPlaybackSequence(button);
+            });
+        }
+        
+        // End playback sequence
+        function endPlaybackSequence(button) {
+            button.classList.remove('playing');
+            button.classList.remove('room-playing');
+            // playback ended — no detailed log recorded (only room & threat are stored when a threat is played)
+            currentPlayingButton = null;
+            currentAudio = null;
+            currentConditionSound = null;
+            isPlayingSequence = false;
+            playbackStatus.classList.remove('active');
+            playbackStatus.classList.remove('looping');
+            
+            // Reset background color
+            document.body.style.background = "linear-gradient(135deg, #0c1a2d 0%, #1a3a5f 100%)";
+        }
+        
+        // Initiate room selection (show confirmation modal and play beep)
+        function initiateRoomSelection(room) {
+            // Stop any sequence that might be playing
+            if (isPlayingSequence) {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio.currentTime = 0;
+                }
+                if (currentConditionSound) {
+                    currentConditionSound.pause();
+                    currentConditionSound.currentTime = 0;
+                }
+                
+                if (currentPlayingButton) {
+                    currentPlayingButton.classList.remove('playing');
+                    currentPlayingButton.classList.remove('room-playing');
+                }
+                
+                currentPlayingButton = null;
+                currentAudio = null;
+                currentConditionSound = null;
+                isPlayingSequence = false;
+                playbackStatus.classList.remove('active');
+                playbackStatus.classList.remove('looping');
+            }
+            
+            // Reset background color
+            document.body.style.background = "linear-gradient(135deg, #0c1a2d 0%, #1a3a5f 100%)";
+            
+            pendingRoomSelection = room;
+            confirmRoomNumber.textContent = room;
+
+            // not recording pending selections — only record room & threat when threat played
+            
+            // Play selection beep (not the full alarm)
+            playSelectionBeep(room);
+            
+            // Show confirmation modal
+            confirmationModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            // Focus the cancel button for accessibility
+            setTimeout(() => cancelConfirmBtn.focus(), 100);
+        }
+        
+        // Confirm room selection
+        function confirmRoomSelection() {
+            // Update room displays
+            selectedRoom = pendingRoomSelection;
+            
+            // Update room displays
+            selectedRoomDisplay.textContent = `Room ${selectedRoom}`;
+            alertRoomDisplay.textContent = selectedRoom;
+            
+            // Close confirmation modal
+            confirmationModal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+            
+            // Play room alarm sound for the selected room
+            playRoomAlarm(selectedRoom);
+            
+            // Then move to condition selection after alarm plays for a moment
+            setTimeout(() => {
+                // Stop the alarm sound
+                stopRoomAlarm();
+                
+                // Play confirmation sound
+                playConfirmationSound();
+                
+                // Switch to condition selection
+                roomSelection.classList.add('hidden');
+                conditionSelection.classList.add('active');
+                
+                // Update stage indicators
+                stage1.classList.remove('active');
+                stage2.classList.add('active');
+                
+                // Change background color slightly
+                document.body.style.background = "linear-gradient(135deg, #0c1a2d 0%, #1a3a5f 100%)";
+                
+                // Focus first condition button for accessibility
+                const firstConditionBtn = document.querySelector('.condition-btn');
+                if (firstConditionBtn) firstConditionBtn.focus();
+            }, 2000); // Play alarm for 2 seconds before moving on
+        }
+        
+        // Cancel room selection
+        function cancelRoomSelection() {
+            // Remove selection highlight from all buttons
+            const roomButtons = document.querySelectorAll('.room-btn');
+            roomButtons.forEach(btn => {
+                btn.classList.remove('selected');
+                btn.classList.remove('alarming');
+            });
+            
+            pendingRoomSelection = null;
+            
+            // Hide playback status
+            playbackStatus.classList.remove('active');
+            playbackStatus.classList.remove('looping');
+            
+            // Close confirmation modal
+            confirmationModal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+            
+            // Focus back on the selected room button if any
+            if (selectedRoom) {
+                const selectedBtn = document.querySelector(`.room-btn[data-room="${selectedRoom}"]`);
+                if (selectedBtn) selectedBtn.focus();
+            }
+        }
+        
+        // Play a confirmation sound when room is selected
+        function playConfirmationSound() {
+            const audio = new Audio(confirmationSound);
+            audio.volume = globalVolume;
+            audio.playbackRate = playbackSpeed;
+            audio.play().catch(e => {
+                console.log("Could not play confirmation sound:", e);
+            });
+        }
+        
+        // Change room button handler
+        function goBackToRoomSelection() {
+            // Stop any playing sequence
+            if (isPlayingSequence) {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio.currentTime = 0;
+                }
+                if (currentConditionSound) {
+                    currentConditionSound.pause();
+                    currentConditionSound.currentTime = 0;
+                }
+                
+                if (currentPlayingButton) {
+                    currentPlayingButton.classList.remove('playing');
+                    currentPlayingButton.classList.remove('room-playing');
+                }
+                
+                currentPlayingButton = null;
+                currentAudio = null;
+                currentConditionSound = null;
+                isPlayingSequence = false;
+            }
+            
+            // Hide playback status
+            playbackStatus.classList.remove('active');
+            playbackStatus.classList.remove('looping');
+            
+            // Switch back to room selection
+            roomSelection.classList.remove('hidden');
+            conditionSelection.classList.remove('active');
+            
+            // Update stage indicators
+            stage1.classList.add('active');
+            stage2.classList.remove('active');
+            
+            // Reset background
+            document.body.style.background = "linear-gradient(135deg, #0c1a2d 0%, #1a3a5f 100%)";
+            
+            // Focus on the previously selected room button
+            if (selectedRoom) {
+                const selectedBtn = document.querySelector(`.room-btn[data-room="${selectedRoom}"]`);
+                if (selectedBtn) {
+                    selectedBtn.focus();
+                    selectedBtn.classList.add('selected');
+                }
+            }
+        }
+        
+        // Toggle loop functionality
+        function toggleLoop() {
+            loopEnabled = !loopEnabled;
+            
+            if (loopEnabled) {
+                loopBtn.classList.add('active');
+                loopStatus.textContent = 'ON';
+                
+                // If a condition sound is currently playing, enable loop
+                if (currentConditionSound) {
+                    currentConditionSound.loop = true;
+                    playbackStatus.classList.add('looping');
+                    playbackStatus.querySelector('h3').innerHTML = '<i class="fas fa-redo"></i> Looping Emergency Sound';
+                    playbackStatus.querySelector('p').textContent = `Room ${selectedRoom} emergency sound is looping continuously`;
+                }
+            } else {
+                loopBtn.classList.remove('active');
+                loopStatus.textContent = 'OFF';
+                
+                // If a condition sound is currently playing, disable loop
+                if (currentConditionSound) {
+                    currentConditionSound.loop = false;
+                    playbackStatus.classList.remove('looping');
+                    playbackStatus.querySelector('h3').innerHTML = '<i class="fas fa-bullhorn"></i> Playback Sequence Active';
+                    playbackStatus.querySelector('p').textContent = `Playing room ${selectedRoom} announcement followed by emergency condition sound...`;
+                }
+            }
+            // not logging loop toggles — logs only capture room and threat when threats are played
+        }
+        
+        // Update global volume
+        function updateVolume() {
+            globalVolume = volumeSlider.value / 100;
+            
+            // Update current audio volume if playing
+            if (currentAudio) {
+                currentAudio.volume = globalVolume;
+            }
+            
+            // Update condition sound volume if playing
+            if (currentConditionSound) {
+                currentConditionSound.volume = globalVolume;
+            }
+            
+            // Update room alarm volume if playing
+            if (roomAlarmAudio) {
+                roomAlarmAudio.volume = globalVolume;
+            }
+        }
+        
+        // Update playback speed
+        function updateSpeed() {
+            playbackSpeed = speedSlider.value / 100;
+            speedValue.textContent = `${playbackSpeed.toFixed(1)}x`;
+            
+            // Update current audio playback rate if playing
+            if (currentAudio) {
+                currentAudio.playbackRate = playbackSpeed;
+            }
+            
+            // Update condition sound playback rate if playing
+            if (currentConditionSound) {
+                currentConditionSound.playbackRate = playbackSpeed;
+            }
+            
+            // Update room alarm playback rate if playing
+            if (roomAlarmAudio) {
+                roomAlarmAudio.playbackRate = playbackSpeed;
+            }
+        }
+        
+        // Initialize the app
+        function init() {
+            loadLogs();
+            createRoomButtons();
+            createConditionButtons();
+            
+            // Set up volume control
+            volumeSlider.addEventListener('input', updateVolume);
+            
+            // Set up speed control
+            speedSlider.addEventListener('input', updateSpeed);
+            updateSpeed(); // Initialize speed display
+            
+            // Set up loop toggle
+            loopBtn.addEventListener('click', toggleLoop);
+
+            // Export/clear logs
+            const exportBtn = document.getElementById('exportLogsBtn');
+            const clearBtn = document.getElementById('clearLogsBtn');
+            if (exportBtn) exportBtn.addEventListener('click', exportLogsToExcel);
+            if (clearBtn) clearBtn.addEventListener('click', () => { if (confirm('Clear all logs?')) { clearLogs(); alert('Logs cleared'); } });
+            
+            // Set up change room button
+            changeRoomBtn.addEventListener('click', goBackToRoomSelection);
+            
+            // Set up confirmation modal buttons
+            confirmSelectionBtn.addEventListener('click', confirmRoomSelection);
+            cancelConfirmBtn.addEventListener('click', cancelRoomSelection);
+            
+            // Close modal when clicking outside content
+            confirmationModal.addEventListener('click', (e) => {
+                if (e.target === confirmationModal) {
+                    cancelRoomSelection();
+                }
+            });
+            
+            // Add keyboard support for accessibility
+            document.addEventListener('keydown', (e) => {
+                // Room selection shortcuts (1-5 for rooms 301-305)
+                if (!roomSelection.classList.contains('hidden')) {
+                    const key = parseInt(e.key);
+                    if (key >= 1 && key <= 5) {
+                        initiateRoomSelection(rooms[key - 1]);
+                    }
+                }
+                
+                // Condition selection shortcuts (1-8 for conditions)
+                if (!conditionSelection.classList.contains('hidden')) {
+                    const key = parseInt(e.key);
+                    if (key >= 1 && key <= 8) {
+                        const buttons = document.querySelectorAll('.condition-btn');
+                        if (buttons[key - 1]) {
+                            buttons[key - 1].click();
+                            buttons[key - 1].focus();
+                        }
+                    }
+                }
+                
+                // Spacebar toggles play/pause of current sound
+                if (e.code === 'Space' && (currentAudio || currentConditionSound)) {
+                    e.preventDefault();
+                    if (currentAudio && !currentAudio.paused) {
+                        currentAudio.pause();
+                    } else if (currentAudio && currentAudio.paused) {
+                        currentAudio.play();
+                    } else if (currentConditionSound && !currentConditionSound.paused) {
+                        currentConditionSound.pause();
+                    } else if (currentConditionSound && currentConditionSound.paused) {
+                        currentConditionSound.play();
+                    }
+                }
+                
+                // Escape stops all sounds and closes modal or goes back
+                if (e.code === 'Escape') {
+                    if (confirmationModal.classList.contains('active')) {
+                        cancelRoomSelection();
+                    } else if (isPlayingSequence) {
+                        if (currentAudio) {
+                            currentAudio.pause();
+                            currentAudio.currentTime = 0;
+                        }
+                        if (currentConditionSound) {
+                            currentConditionSound.pause();
+                            currentConditionSound.currentTime = 0;
+                        }
+                        
+                        if (currentPlayingButton) {
+                            currentPlayingButton.classList.remove('playing');
+                            currentPlayingButton.classList.remove('room-playing');
+                        }
+                        
+                        currentPlayingButton = null;
+                        currentAudio = null;
+                        currentConditionSound = null;
+                        isPlayingSequence = false;
+                        playbackStatus.classList.remove('active');
+                        playbackStatus.classList.remove('looping');
+                        document.body.style.background = "linear-gradient(135deg, #0c1a2d 0%, #1a3a5f 100%)";
+                    } else if (roomAlarmAudio) {
+                        stopRoomAlarm();
+                    }
+                    
+                    // If in condition selection, go back to room selection
+                    if (!conditionSelection.classList.contains('hidden') && !confirmationModal.classList.contains('active')) {
+                        goBackToRoomSelection();
+                    }
+                }
+                
+                // Enter key confirms room selection when modal is open
+                if (e.code === 'Enter' && confirmationModal.classList.contains('active')) {
+                    confirmRoomSelection();
+                }
+                
+                // L key toggles loop
+                if (e.code === 'KeyL' && !confirmationModal.classList.contains('active')) {
+                    toggleLoop();
+                }
+            });
+        }
+        
+        // Start the app when page loads
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
